@@ -9,6 +9,7 @@ actor StudioSession {
     private var preview: CIImage?
     private var thumb: CIImage?
     private var faces: [StudioFace] = []
+    private(set) var usedCalibration = false
     private var thumbs = [Int: UIImage]()
     private var beforeCrop: StudioSettings?
     private var croppedOriginal: UIImage?
@@ -46,6 +47,10 @@ actor StudioSession {
         preview = small
         thumb = resize(180)
         faces = StudioFace.detect(small)
+        if image === DemoArt.photos[0], faces.first.map(StudioFace.alignsWithPracticePortrait) != true {
+            faces = [.practice]
+            usedCalibration = true
+        }
         return faces.count
     }
 

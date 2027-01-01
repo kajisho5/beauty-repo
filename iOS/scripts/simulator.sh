@@ -41,8 +41,9 @@ if [[ $phase == check || $phase == all ]]; then
   done
   cp "$root/Documents/check.txt" build/screens/
   cat build/screens/check.txt
+  if [[ -f "$root/Documents/edited.jpg" ]]; then cp "$root/Documents/edited.jpg" build/screens/; fi
   grep -q '^OK:' build/screens/check.txt
-  cp "$root/Documents/edited.jpg" build/screens/
+  test -s build/screens/edited.jpg
 fi
 
 if [[ $phase == screens || $phase == all ]]; then

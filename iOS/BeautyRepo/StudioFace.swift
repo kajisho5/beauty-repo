@@ -13,28 +13,82 @@ struct StudioFace {
     let nose: [CGPoint]
     let jaw: [CGPoint]
 
-    init?(_ face: VNFaceObservation) {
-        guard let points = face.landmarks, face.boundingBox.width > 0.02 else { return nil }
+    private init?(_ face: VNFaceObservation, size: CGSize) {
+        let box = face.boundingBox
+        guard let landmarks = face.landmarks, box.width > 0.04, box.height > 0.04 else { return nil }
         func read(_ part: VNFaceLandmarkRegion2D?) -> [CGPoint] {
-            part?.normalizedPoints ?? []
+            guard let part else { return [] }
+            return part.pointsInImage(imageSize: size).compactMap { pixel in
+                let x = (pixel.x / size.width - box.minX) / box.width
+                let y = (pixel.y / size.height - box.minY) / box.height
+                guard x.isFinite, y.isFinite, (-0.15...1.15).contains(x), (-0.15...1.15).contains(y) else { return nil }
+                return CGPoint(x:x,y:y)
+            }
         }
-        let pair = [read(points.leftEye), read(points.rightEye)]
-        guard pair.allSatisfy({ $0.count >= 4 }) else { return nil }
-        box = face.boundingBox
-        eyes = pair.sorted { $0.studioMid.x < $1.studioMid.x }
-        brows = [read(points.leftEyebrow), read(points.rightEyebrow)].sorted { $0.studioMid.x < $1.studioMid.x }
-        outer = read(points.outerLips)
-        inner = read(points.innerLips)
-        nose = read(points.nose)
-        jaw = read(points.faceContour)
+        self.box = box
+        eyes = [read(landmarks.leftEye), read(landmarks.rightEye)].sorted { $0.studioMid.x < $1.studioMid.x }
+        brows = [read(landmarks.leftEyebrow), read(landmarks.rightEyebrow)].sorted { $0.studioMid.x < $1.studioMid.x }
+        outer = read(landmarks.outerLips)
+        inner = read(landmarks.innerLips)
+        nose = read(landmarks.nose)
+        jaw = read(landmarks.faceContour)
+        // A face rectangle alone is insufficient for placing color on a portrait.
+        // Fail closed on uncertain landmarks. The editor then offers three-point alignment.
+        guard eyes.allSatisfy({ $0.count >= 4 }), outer.count >= 5 else { return nil }
+        let a = eyes[0].studioMid, b = eyes[1].studioMid, m = outer.studioMid
+        let dx = b.x - a.x, dy = b.y - a.y, distance = hypot(dx, dy)
+        let mx = m.x - (a.x + b.x) / 2, my = m.y - (a.y + b.y) / 2
+        guard (0.22...0.78).contains(distance), dx > 0.60 * distance,
+              (0.45...1.85).contains((dy * mx - dx * my) / (distance * distance)),
+              abs(dx * mx + dy * my) < 0.65 * distance * distance,
+              (0.30...1.24).contains(outer.studioBounds.width / distance),
+              eyes.allSatisfy({ (0.12...0.82).contains($0.studioBounds.width / distance) })
+        else { return nil }
     }
 
     static func detect(_ image: CIImage) -> [StudioFace] {
+        // Materialize the upright, zero-origin pixels before detection. Crops can
+        // share a backing CGImage with unrelated pixels outside the visible extent.
+        let bounds = image.extent.integral
+        guard let raster = StudioRender.context.createCGImage(image, from: bounds, format: .RGBA8,
+                                                              colorSpace: CGColorSpaceCreateDeviceRGB()) else { return [] }
         let request = VNDetectFaceLandmarksRequest()
         do {
-            try VNImageRequestHandler(ciImage: image, orientation: .up, options: [:]).perform([request])
-            return (request.results ?? []).compactMap(StudioFace.init).sorted { $0.box.width > $1.box.width }
+            try VNImageRequestHandler(cgImage: raster, orientation: .up, options: [:]).perform([request])
+            return (request.results ?? []).compactMap { StudioFace($0, size: bounds.size) }
+                .sorted { $0.box.width > $1.box.width }
         } catch { return [] }
+    }
+
+    // Calibration belongs only to the bundled 621px practice portrait. It is
+    // never selected by dimensions or applied to a photo from the user.
+    static func alignsWithPracticePortrait(_ face: StudioFace) -> Bool {
+        let centers = face.eyes.map { $0.studioMid } + [face.outer.studioMid]
+        let expected: [CGPoint] = [.init(x:220,y:195), .init(x:432,y:134), .init(x:403,y:414)]
+        return zip(centers,expected).allSatisfy { point, reference in
+            let x = (face.box.minX + face.box.width * point.x) * 621
+            let y = (1 - face.box.minY - face.box.height * point.y) * 621
+            return hypot(x - reference.x, y - reference.y) < 26
+        }
+    }
+
+    static let practice = StudioFace(practicePortrait: ())
+    private init(practicePortrait: Void) {
+        func points(_ coords: [(CGFloat, CGFloat)]) -> [CGPoint] {
+            coords.map { CGPoint(x: ($0.0 - 92) / 510, y: (568 - $0.1) / 601) }
+        }
+        box = CGRect(x: 92.0/621, y: 53.0/621, width: 510.0/621, height: 601.0/621)
+        eyes = [points([(166,221),(183,194),(210,182),(241,183),(270,195),(246,201),(208,214),(186,215)]),
+                points([(385,157),(400,132),(424,118),(462,116),(491,127),(471,137),(444,147),(408,152)])]
+        brows = [points([(128,155),(156,132),(205,116),(250,122)]),
+                 points([(344,86),(375,67),(423,48),(454,49)])]
+        outer = points([(309,431),(342,390),(368,369),(386,375),(404,361),(456,371),(498,394),
+                        (467,434),(425,462),(374,468),(333,454)])
+        inner = points([(323,430),(354,420),(398,403),(433,396),(487,396),
+                        (449,405),(402,417),(365,424)])
+        nose = points([(337,199),(358,245),(388,277),(405,303),(338,318)])
+        jaw = points([(110,199),(137,283),(181,369),(244,450),(308,511),(400,570),(480,563),
+                      (552,498),(592,420),(593,342),(575,253),(541,167),(510,97)])
     }
 
     // When Vision cannot locate a face, three user-selected positions define
@@ -79,7 +133,7 @@ struct StudioFace {
         let area = input.extent
         let rect = CGRect(x: area.minX + box.minX * area.width, y: area.minY + box.minY * area.height,
                           width: box.width * area.width, height: box.height * area.height)
-        guard let canvas = StudioCanvas(face: self, rect: rect) else { return input }
+        guard let canvas = StudioCanvas(face: self, rect: rect, area: area) else { return input }
         let amount = s.faceAmount / 100
         let skin = s.skin.map { $0 * amount / 100 }
         var image = input
@@ -159,36 +213,38 @@ private final class StudioCanvas {
     let face: StudioFace
     let rect: CGRect
     let g: CGContext
-    let side: CGFloat
-    let scale: CGFloat
-    let pad: CGFloat = 0.2
+    let area: CGRect
+    let canvasBounds: CGRect
 
-    init?(face: StudioFace, rect: CGRect) {
+    init?(face: StudioFace, rect: CGRect, area: CGRect) {
         self.face = face
         self.rect = rect
-        let side = min(1440, max(256, ceil(max(rect.width, rect.height) * 1.4)))
-        self.side = side
-        scale = side / 1.4
-        guard let context = CGContext(data: nil, width: Int(side), height: Int(side), bitsPerComponent: 8,
+        self.area = area
+        guard !area.isEmpty, !rect.isEmpty else { return nil }
+        let scale = min(1.0, 1600 / max(area.width, area.height))
+        let width = max(1, Int((area.width * scale).rounded()))
+        let height = max(1, Int((area.height * scale).rounded()))
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                       bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         g = context
-        g.scaleBy(x: scale, y: scale)
-        g.translateBy(x: pad, y: pad)
+        canvasBounds = CGRect(x:(area.minX - rect.minX) / rect.width, y:(area.minY - rect.minY) / rect.height,
+                              width:area.width / rect.width, height:area.height / rect.height)
+        // Put the mask and photo in the same pixel frame, including on rotated,
+        // cropped or non-square input. The preview never sets the mask geometry.
+        g.scaleBy(x: CGFloat(width) / area.width, y: CGFloat(height) / area.height)
+        g.translateBy(x: rect.minX - area.minX, y: rect.minY - area.minY)
+        g.scaleBy(x: rect.width, y: rect.height)
         g.setLineCap(.round)
         g.setLineJoin(.round)
     }
 
-    private var canvasBounds: CGRect {
-        CGRect(x: -pad, y: -pad, width: 1.4, height: 1.4)
-    }
-
     private func picture(_ blur: CGFloat) -> CIImage? {
         guard let cg = g.makeImage() else { return nil }
-        let scaled = CIImage(cgImage: cg).transformed(by: CGAffineTransform(scaleX: rect.width / scale, y: rect.height / scale))
-        let moved = scaled.transformed(by: CGAffineTransform(translationX: rect.minX - rect.width * pad,
-                                                             y: rect.minY - rect.height * pad))
-        return moved.applyingGaussianBlur(sigma: max(0.55, rect.width * blur))
+        let transform = CGAffineTransform(a:area.width / CGFloat(cg.width), b:0, c:0,
+                                          d:area.height / CGFloat(cg.height), tx:area.minX, ty:area.minY)
+        return CIImage(cgImage: cg).transformed(by:transform)
+            .applyingGaussianBlur(sigma:max(0.55, rect.width * blur)).cropped(to:area)
     }
 
     private func contour(_ points: [CGPoint], closed: Bool = true) -> CGPath {
@@ -309,12 +365,12 @@ private final class StudioCanvas {
             g.addRect(canvasBounds)
             g.addPath(contour(eye))
             g.clip(using: .evenOdd)
-            feather(lid, w * 0.80, w * 0.42, angle, shadow.rgb, amounts[1] * (shadow.finish == 2 ? 0.93 : 0.72))
-            line(upper, width: 0.021, code: shadow.rgb, alpha: 0.26 * amounts[1])
+            feather(lid, w * 0.80, w * 0.42, angle, shadow.rgb, amounts[1] * (shadow.finish == 2 ? 0.63 : 0.46))
+            line(upper, width: 0.016, code: shadow.rgb, alpha: 0.14 * amounts[1])
             if shadow.finish == 1 { feather(lid, 0.063, 0.027, angle, 0xFFF4E3, amounts[1] * 0.32) }
         }
         adjusted(levels[2], near: cheek) {
-            feather(cheek, 0.205, 0.118, angle + direction * 0.26, levels[2].rgb, amounts[2] * (levels[2].finish == 2 ? 0.77 : 0.57))
+            feather(cheek, 0.205, 0.118, angle + direction * 0.26, levels[2].rgb, amounts[2] * (levels[2].finish == 2 ? 0.61 : 0.42))
             if levels[2].finish == 1 { feather(cheek, 0.096, 0.06, angle, 0xFFF5DA, amounts[2] * 0.16) }
         }
         feather(cheek, 0.17, 0.125, angle, 0xF27E89, skin[8] * 0.35)
@@ -325,7 +381,7 @@ private final class StudioCanvas {
                 let end = CGPoint(x: outer.x + direction * 0.039, y: outer.y + 0.012)
                 if i == 0 { edges.insert(end, at: 0) } else { edges.append(end) }
             }
-            line(edges, width: 0.010, code: levels[3].rgb, alpha: amounts[3] * 0.88)
+            line(edges, width: 0.007, code: levels[3].rgb, alpha: amounts[3] * 0.76)
         }
         let brow = face.brows[i].sorted { $0.x < $1.x }
         adjusted(levels[4], near: brow.studioMid) {

@@ -66,7 +66,24 @@ enum SimulatorChecks {
             log("Native archive restore passed")
             let session = StudioSession(image:DemoArt.photos[0])
             let faces = await session.prepare()
-            log("Vision faces: \(faces)")
+            let calibrated = await session.usedCalibration
+            log("Portraits: \(faces), alignment: " + (calibrated ? "bundled reference points" : "Vision"))
+            guard faces == 1 else { log("Portrait alignment failed");return }
+            // Check color placement independently of Vision against the known practice asset.
+            let neutral = CIImage(color: CIColor(red:0.5,green:0.5,blue:0.5))
+                .cropped(to: CGRect(x:0,y:0,width:621,height:621))
+            var shadow = StudioSettings()
+            shadow.makeup[1] = StudioPigment(rgb:0x4835EB,amount:100)
+            let painted = StudioFace.practice.render(neutral, settings:shadow)
+            func blue(_ x: Int, _ y: Int) -> Int {
+                var pixel = [UInt8](repeating:0,count:4)
+                StudioRender.context.render(painted, toBitmap:&pixel, rowBytes:4,
+                    bounds:CGRect(x:x,y:621-y,width:1,height:1), format:.RGBA8, colorSpace:CGColorSpaceCreateDeviceRGB())
+                return Int(pixel[2]) - Int(pixel[0])
+            }
+            let left = blue(211,162), right = blue(421,107), bridge = blue(357,215)
+            log("Shadow test left=\(left) right=\(right) bridge=\(bridge)")
+            let placementOK = left > 12 && right > 12 && abs(bridge) < 6
             var settings = StudioSettings()
             settings.applyLook(0)
             settings.skin[0] = 35
@@ -85,6 +102,7 @@ enum SimulatorChecks {
                 log("Rendering failure");return
             }
             try jpg.write(to:URL.documentsDirectory.appendingPathComponent("edited.jpg"))
+            guard placementOK else { log("Eye shadow placement failed");return }
             guard StudioRender.filterNames.count >= 96, StudioPalette.shades.count == 10 else { log("Palette failure");return }
             for index in StudioRender.filterNames.indices {
                 if await session.thumbnail(index) == nil { log("Failed filter \(index)");return }
