@@ -18,6 +18,18 @@ App Store Connect の「Beauty Repo」と Bundle ID `com.seventhwell.BeautyRepo`
 
 通常の iOS コード更新ではビルド確認だけが動きます。配布には上記の送信操作が必要です。配布に使う Runway のバージョンは `.github/workflows/testflight.yml` の `uses` で固定しています。更新時は参照先の署名処理と入力項目を確認してください。
 
+## 外部テスト
+
+[App Store Connect の TestFlight](https://appstoreconnect.apple.com/apps/6855028204/testflight/ios) で、対象バージョンとビルド番号、審査状態を確認できます。外部グループ名は「Beauty Repo Beta」です。参加リンクはグループ画面からコピーしてください。初回の外部テストには Apple のベータ審査が必要です。
+
+[testflight-external](https://github.com/kajisho5/beauty-repo/actions/workflows/testflight-external.yml) は `main` から手動で実行します。配布対象のバージョンとビルド番号を指定してください。
+
+- `status` は現在のビルド、グループ、参加リンクの状態だけを確認します。
+- `prepare` は内部グループと外部グループを用意し、ビルドを割り当て、日本語の説明とテスト項目、Apple が確認する審査情報を設定します。招待メールの送信やベータ審査への提出は行いません。
+- `submit` は設定を確認してから、未提出のビルドを **TestFlight のベータ審査にだけ** 提出します。審査中や承認済みのビルドは再提出しません。
+
+テスターに表示するフィードバック先は、App Store Connect の既存値を優先し、未設定ならリポジトリの Secret `BETA_FEEDBACK_EMAIL` を使います。両方とも空の場合に限り、オプションを明示的にオンにすると Runway の審査用メールをテスターにも表示します。その他の審査用連絡先は Apple の審査情報にだけ登録します。公開ログには参加リンクの平文や連絡先を出しません。
+
 ## Mac の Xcode から手動で送る場合（任意）
 
 1. ZIP を展開し、`BeautyRepo.xcodeproj` を Xcode で開きます。Node.js や CocoaPods は不要です。

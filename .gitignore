@@ -9,3 +9,6 @@ iOS/DerivedData/
 *.p8
 *.p12
 *.mobileprovision
+
+__pycache__/
+.ruff_cache/
