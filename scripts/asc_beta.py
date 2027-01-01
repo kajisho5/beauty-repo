@@ -52,12 +52,20 @@ DESCRIPTION = (
     "コスメの開封日や在庫の管理、レポの下書きをお試しください。ログイン不要です。"
     "テスト版を削除する前に、残したい記録はバックアップしてください。"
 )
-NOTES = (
+ORIGINAL_NOTES = (
     "No account is required. From 今日 (Today), tap the profile at the top right, then "
     "サンプル入りノートへ and サンプル入りノートを開く to open the sample notebook. "
     "On 今日, choose メイクを試す to try looks on a sample image without granting camera access. "
     "You can also type a barcode manually. Photos and facial feature positions are processed on device "
     "for virtual makeup and are not used for identification. Drafts can be edited manually. "
+    "The optional Apple Intelligence feature requires a supported device with Japanese enabled."
+)
+NOTES = (
+    "No login required. To try makeup without camera access, open 今日 (Today), tap 写真編集 "
+    "(Photo editing), then choose a portrait in サンプルで試す. To view a sample journal, "
+    "tap the top-right profile icon in 今日 and choose サンプル入りノートへ. "
+    "Barcodes can also be entered manually. Photos and facial feature positions are processed "
+    "on the device for makeup placement, not identification. Reports can be edited manually. "
     "The optional Apple Intelligence feature requires a supported device with Japanese enabled."
 )
 WHAT = ("「今日」から「メイクを試す」を開き、目元・頬・リップの色や薄づきの仕上がりを確認してください。"
@@ -138,7 +146,8 @@ def prepare_info(build):
               "contactEmail": "EMAIL", "contactPhone": "PHONE"}
     contact = {k: attrs.get(k) or os.getenv("BETA_CONTACT_" + suffix, "").strip()
                for k, suffix in fields.items()}
-    patch(detail, demoAccountRequired=False, notes=attrs.get("notes") or NOTES,
+    notes = attrs.get("notes")
+    patch(detail, demoAccountRequired=False, notes=NOTES if not notes or notes == ORIGINAL_NOTES else notes,
           **{k: v for k, v in contact.items() if v})
     missing = [k for k, value in contact.items() if not value]
     if not feedback:

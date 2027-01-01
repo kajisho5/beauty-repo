@@ -11,12 +11,12 @@ on:
         required: true
       version:
         description: "アプリのバージョン"
-        default: "1.0.0"
+        default: "1.0.1"
         required: true
         type: string
       build:
         description: "ビルド番号"
-        default: "2"
+        default: "3"
         required: true
         type: string
       previous_build:

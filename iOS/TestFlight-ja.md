@@ -1,4 +1,4 @@
-# Beauty Repo 1.0.0 · Swift版
+# Beauty Repo 1.0.1 · Swift版
 
 ## 更新前のお願い
 
