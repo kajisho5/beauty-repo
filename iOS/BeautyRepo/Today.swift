@@ -75,7 +75,7 @@ struct TodayView: View {
                             ForEach(store.data.products.sorted { $0.favorite && !$1.favorite }.prefix(12)) { product in
                                 Button { flow.route = .product(product) } label: {
                                     VStack(alignment: .leading) {
-                                        PhotoTile(image: store.photo(product.photo),radius: 12).frame(width: 92,height: 92)
+                                        PhotoTile(image: store.thumbnail(product.photo),radius: 12).frame(width: 92,height: 92)
                                         Text(product.name).font(.caption).lineLimit(1).frame(width: 92,alignment: .leading)
                                     }
                                 }.buttonStyle(.plain)
@@ -268,7 +268,7 @@ struct LookCard: View {
     @EnvironmentObject private var flow: AppFlow
     let look: BeautyLook
     var body: some View {
-        PhotoAction(title:look.title,icon:look.favorite ? "heart.fill" : "bookmark",image:store.photo(look.photo)) {
+        PhotoAction(title:look.title,icon:look.favorite ? "heart.fill" : "bookmark",image:store.thumbnail(look.photo)) {
             flow.route = .look(look, nil)
         }
         .overlay(alignment:.topLeading) {

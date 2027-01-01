@@ -53,6 +53,17 @@ enum SimulatorChecks {
             guard try JSONDecoder().decode(JournalData.self,from:bytes) == persisted.data else {
                 log("Journal round trip failed"); return
             }
+            try LegacyBackup.simulatorCheck()
+            log("Legacy import and failed restore rollback passed")
+            let archive = try await NotebookArchive.encode(store.data, folder: store.folder)
+            let copy = BeautyStore(folder:dir.appendingPathComponent("restore"))
+            let restored = try NotebookArchive.unpack(archive,store:copy)
+            guard copy.commit(restored), restored.looks.map(\.id) == persisted.data.looks.map(\.id),
+                  restored.referencedPhotos.count == persisted.data.referencedPhotos.count,
+                  copy.photo(restored.looks.first?.photo) != nil else {
+                log("Native archive restore failed");return
+            }
+            log("Native archive restore passed")
             let session = StudioSession(image:DemoArt.photos[0])
             let faces = await session.prepare()
             log("Vision faces: \(faces)")

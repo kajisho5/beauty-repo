@@ -233,8 +233,13 @@ struct ReportEditor: View {
         .onDisappear { drafting?.cancel(); drafting = nil }
         .onChange(of: post) { _, _ in copied = false }
         .sheet(isPresented: $shareSheet) {
-            JournalShare(text: post, image: pending ?? store.photo(report.photo))
+            NativeShare(items: sharingItems)
         }
+    }
+
+    private var sharingItems: [Any] {
+        if let image = pending ?? store.photo(report.photo) { return [post, image] }
+        return [post]
     }
 
     private var campaign: some View {
@@ -384,17 +389,4 @@ struct ReportEditor: View {
         data.reports.removeAll { $0.id == report.id }
         return store.commit(data, removeDetached: true)
     }
-}
-
-private struct JournalShare: UIViewControllerRepresentable {
-    let text: String
-    let image: UIImage?
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        var items: [Any] = [text]
-        if let image { items.append(image) }
-        return UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

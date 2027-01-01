@@ -1,6 +1,5 @@
 import SwiftUI
 import PhotosUI
-import ImageIO
 
 enum JournalPalette {
     static let rose = Color(red: 171 / 255, green: 67 / 255, blue: 93 / 255)
@@ -37,7 +36,7 @@ struct JournalPhoto: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                if let image = store.photo(name) {
+                if let image = store.thumbnail(name) {
                     Image(uiImage: image).resizable().scaledToFill()
                 } else {
                     let tint = JournalPalette.color(color) ?? JournalPalette.rose
@@ -172,17 +171,7 @@ struct JournalPhotoField: View {
         .task(id: item) {
             guard let selection = item else { return }
             busy = true
-            let bytes = try? await selection.loadTransferable(type: Data.self)
-            guard !Task.isCancelled else { return }
-            let photo = await Task.detached(priority: .userInitiated) { () -> UIImage? in
-                guard let bytes,
-                      let source = CGImageSourceCreateWithData(bytes as CFData, nil) else { return nil }
-                let options = [kCGImageSourceCreateThumbnailFromImageAlways: true,
-                               kCGImageSourceCreateThumbnailWithTransform: true,
-                               kCGImageSourceThumbnailMaxPixelSize: 3072] as CFDictionary
-                guard let rendered = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
-                return UIImage(cgImage: rendered)
-            }.value
+            let photo = try? await MediaTools.load(selection, maximum: 3072)
             guard !Task.isCancelled else { return }
             busy = false
             item = nil

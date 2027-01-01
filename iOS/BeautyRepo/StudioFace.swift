@@ -146,10 +146,10 @@ private extension Array where Element == CGPoint {
         guard let first else { return .zero }
         var x1 = first.x, y1 = first.y, x2 = first.x, y2 = first.y
         for point in self {
-            x1 = min(x1, point.x)
-            y1 = min(y1, point.y)
-            x2 = max(x2, point.x)
-            y2 = max(y2, point.y)
+            x1 = Swift.min(x1, point.x)
+            y1 = Swift.min(y1, point.y)
+            x2 = Swift.max(x2, point.x)
+            y2 = Swift.max(y2, point.y)
         }
         return CGRect(x: x1, y: y1, width: x2 - x1, height: y2 - y1)
     }

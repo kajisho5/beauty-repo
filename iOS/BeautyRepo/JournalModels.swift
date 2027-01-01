@@ -147,6 +147,17 @@ final class BeautyStore: ObservableObject {
         return image
     }
 
+    // Non-destructive file-backed thumbnails keep large originals out of scrolling grids.
+    func thumbnail(_ name: String?) -> UIImage? {
+        guard let name, let url = photoURL(name) else { return photo(name) }
+        let key = ("preview-" + name) as NSString
+        if let image = cache.object(forKey: key) { return image }
+        guard let bytes = try? Data(contentsOf: url, options: .mappedIfSafe),
+              let image = MediaTools.decode(bytes, maximum: 768) else { return nil }
+        cache.setObject(image, forKey: key, cost: Int(image.size.width * image.size.height * 4))
+        return image
+    }
+
     @discardableResult
     func savePhoto(_ image: UIImage) -> String? {
         let name = UUID().uuidString + ".jpg"
@@ -166,6 +177,7 @@ final class BeautyStore: ObservableObject {
     func removePhoto(named name: String) {
         guard !data.referencedPhotos.contains(name), let url = photoURL(name) else { return }
         cache.removeObject(forKey: name as NSString)
+        cache.removeObject(forKey: ("preview-" + name) as NSString)
         try? FileManager.default.removeItem(at: url)
     }
 
