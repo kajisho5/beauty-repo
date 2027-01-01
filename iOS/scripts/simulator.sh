@@ -17,7 +17,6 @@ phones=[d for runtime,devices in sorted(json.load(open('build/devices.json'))['d
 print(next((p for p in phones if p['name'] in ['iPhone 17 Pro','iPhone 16 Pro']), phones[0])['udid'])
 PY
 )
-xcrun simctl boot "$phone" || xcrun simctl bootstatus "$phone"
 xcrun simctl bootstatus "$phone" -b
 xcrun simctl install "$phone" "$app"
 id=com.seventhwell.BeautyRepo
@@ -29,11 +28,11 @@ for view in home shelf report album swatch studio; do
   xcrun simctl io "$phone" screenshot "build/screens/$view.png"
 done
 xcrun simctl launch --terminate-running-process "$phone" "$id" -NativeTest diagnostics -AppleLanguages '(ja)' -AppleLocale ja_JP
-for i in {1..60}; do
-  if grep -q '^OK:' "$root/Documents/check.txt" 2>/dev/null; then break; fi
+for i in {1..100}; do
+  if grep -Eiq '^OK:|fail(ure|ed)' "$root/Documents/check.txt" 2>/dev/null; then break; fi
   sleep 2
 done
 cp "$root/Documents/check.txt" build/screens/
-cp "$root/Documents/edited.jpg" build/screens/
 cat build/screens/check.txt
 grep -q '^OK:' build/screens/check.txt
+cp "$root/Documents/edited.jpg" build/screens/

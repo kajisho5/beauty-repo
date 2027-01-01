@@ -71,6 +71,16 @@ enum SimulatorChecks {
             settings.applyLook(0)
             settings.skin[0] = 35
             settings.filter = 15
+            let code = StudioFinish.encode(settings)
+            guard let decoded = StudioFinish.decode(code), decoded == settings,
+                  StudioFinish.decode("BR2.bad") == nil else {
+                log("Shared finish failure");return
+            }
+            var shifted = settings
+            shifted.makeup[0].x = 26
+            shifted.cropX = 0.15
+            guard StudioFinish.encode(shifted) == code else { log("Position stripping failed");return }
+            log("Shared finish round trip and position stripping passed")
             guard let edited = await session.render(settings,full: true), let jpg = edited.jpegData(compressionQuality:0.94) else {
                 log("Rendering failure");return
             }

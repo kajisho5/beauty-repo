@@ -1,9 +1,9 @@
 # Beauty Repo
 
-コスメの色や使用感を写真と一緒に残す、iPhone 向けの美容ノートです。メイク試着、腕の色見本の比較、バーコード検索、ストックと開封日の管理、レポの下書きができます。
+iPhoneでメイクを試し、使ったコスメやスキンケアを写真と一緒に残す美容ノートです。写真の色比較、カメラ、メイク試着、コラージュ、在庫・期限管理、レビューの下書きを一つにまとめています。
 
-- iOS 17 以降に対応。Apple Intelligence による文章調整は iOS 26 以降の対応機種で利用できます。
-- SwiftUI と WebKit を使い、画面と顔検出モデルは端末内に同梱しています。ノートと写真はアプリ内で管理します。
-- Xcode 26 で `iOS/BeautyRepo.xcodeproj` を開き、共有スキーム `BeautyRepo` を選びます。配布用のビルドには Runway を使用します。
+**ビルド1からの更新前に、マイページでバックアップを保存してください。** ビルド2以降のSwift版では保存場所が変わります。
 
-[ビルドと配布手順](iOS/README.md) · [TestFlight のテスト項目](iOS/TestFlight-ja.md) · [第三者ライセンス](iOS/BeautyRepo/Web/NOTICE.txt)
+[移行方法・ビルド手順](iOS/README.md) · [テスト内容](iOS/TestFlight-ja.md)
+
+SwiftUI / AVFoundation / Vision / Core Image / PhotosUI / Foundation Models。iOS 17 以降、Apple Intelligence は対応機種と iOS 26 以降で利用できます。

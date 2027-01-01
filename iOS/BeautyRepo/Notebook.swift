@@ -128,6 +128,7 @@ struct ProfileView: View {
                     Button { flow.openScanner() } label: { Label("バーコード検索・検索履歴",systemImage:"barcode.viewfinder") }
                     Button { flow.route = .due } label: { Label("期限とストック",systemImage:"calendar.badge.clock") }
                 }
+                if !demo { DeadlineToggle() }
                 Section("アクセントカラー") {
                     HStack {
                         ForEach(Ink.accents.indices, id:\.self) { i in

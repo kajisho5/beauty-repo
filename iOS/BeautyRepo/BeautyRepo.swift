@@ -47,6 +47,7 @@ struct BeautyRepoApp: App {
     @StateObject private var sample = BeautyStore(folder: URL.applicationSupportDirectory.appendingPathComponent("BeautyRepoDemo", isDirectory: true))
     @AppStorage("beauty.demo") private var demo = false
     @AppStorage("beauty.tint") private var tint = 0
+    @AppStorage("beauty.notify") private var notify = false
     @State private var started = false
     private var store: BeautyStore { demo ? sample : personal }
     var body: some Scene {
@@ -57,6 +58,9 @@ struct BeautyRepoApp: App {
                 .environmentObject(flow)
                 .tint(Ink.accents.indices.contains(tint) ? Ink.accents[tint] : Ink.rose)
                 .preferredColorScheme(.light)
+                .task(id: notify ? personal.data.reports : []) {
+                    await DueNotifications.refresh(personal.data.reports, enabled: notify)
+                }
                 .task(id: demo) {
                     if demo && !FileManager.default.fileExists(atPath: sample.folder.appendingPathComponent("journal.json").path) {
                         DemoArt.populate(sample)
@@ -164,7 +168,7 @@ struct Router: View {
         case .choose: PhotoSource()
         case .camera: CameraScreen { flow.route = .studio($0) }
         case .scan: BarcodeScreen { code in
-            let item = store.data.products.first(where: { $0.barcode == code }) ?? BeautyProduct(barcode: code)
+            let item = store.data.products.first(where: { ProductJAN.key($0.barcode) == ProductJAN.key(code) }) ?? BeautyProduct(barcode: code)
             flow.route = .product(item)
         }
         case .studio(let image): PhotoStudio(image: image) { flow.route = .finish($0) }

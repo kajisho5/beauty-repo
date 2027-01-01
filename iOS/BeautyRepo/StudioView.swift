@@ -48,6 +48,8 @@ struct PhotoStudio: View {
     @State private var cropIndex = 0
     @State private var compare = false
     @State private var choosingStock = false
+    @State private var batch = false
+    @State private var showingFinish = false
     @State private var history: [StudioSettings] = []
     @State private var redo: [StudioSettings] = []
     @State private var fromHistory = false
@@ -108,6 +110,15 @@ struct PhotoStudio: View {
         .alert("写真の編集", isPresented: Binding(get: { !alertText.isEmpty }, set: { if !$0 { alertText = "" } })) {
             Button("閉じる") {}
         } message: { Text(alertText) }
+        .sheet(isPresented: $batch) {
+            StudioBatchSheet(settings: settings)
+        }
+        .sheet(isPresented: $showingFinish) {
+            StudioFinishSheet(settings: settings) { saved in
+                applyFinish(saved)
+                showingFinish = false
+            }
+        }
         .sheet(isPresented: $choosingStock) {
             StudioStock { rgb in
                 if settings.makeup.indices.contains(makeupPart) { select(rgb, makeupPart) }
@@ -178,6 +189,21 @@ struct PhotoStudio: View {
         }
     }
 
+    private func applyFinish(_ saved: StudioSettings) {
+        guard StudioFinish.valid(saved) else { return }
+        var next = settings
+        next.filter = saved.filter
+        next.amount = saved.amount
+        next.tuning = saved.tuning
+        next.skin = saved.skin
+        next.makeup = saved.makeup
+        next.shapes = saved.shapes
+        next.faceAmount = saved.faceAmount
+        settings = next
+        group = max(0, (saved.filter - 1) / 6)
+        if saved.hasPortrait && !availableFace { tab = .makeup }
+    }
+
     private var header: some View {
         HStack(spacing: 2) {
             icon("xmark", "編集を閉じる") {
@@ -186,30 +212,19 @@ struct PhotoStudio: View {
             Text("写真を編集").font(Ink.heading(18))
             Spacer()
             Menu {
+                Button("一括編集（2〜9枚）", systemImage: "photo.stack") { batch = true }
+                Button("仕上げコードの共有・読込", systemImage: "square.and.arrow.up") { showingFinish = true }
+                Divider()
                 Button("この仕上げを保存", systemImage: "bookmark") {
-                    var preset = settings
-                    preset.crop = 0
-                    preset.cropX = 0
-                    preset.cropY = 0
-                    preset.mirror = false
-                    preset.turns = 0
-                    preset.zoom = 1
-                    preset.selectedFace = 0
+                    guard let preset = StudioFinish.decode(StudioFinish.encode(settings)) else { return }
                     if let data = try? JSONEncoder().encode(preset) {
                         lastFinish = data
                         alertText = "フィルター・調整・美肌・メイクを1件保存しました。別の写真にも使えます。"
                     }
                 }
-                if let saved = try? JSONDecoder().decode(StudioSettings.self, from: lastFinish) {
+                if let saved = StudioFinish.saved(lastFinish) {
                     Button("前回の仕上げを適用", systemImage: "wand.and.stars") {
-                        settings.filter = saved.filter
-                        settings.amount = saved.amount
-                        settings.tuning = saved.tuning
-                        settings.skin = saved.skin
-                        settings.makeup = saved.makeup
-                        settings.shapes = saved.shapes
-                        settings.faceAmount = saved.faceAmount
-                        group = max(0, (saved.filter - 1) / 6)
+                        applyFinish(saved)
                     }
                     Button("保存した仕上げを削除", systemImage: "trash", role: .destructive) { lastFinish = Data() }
                 }
@@ -221,7 +236,7 @@ struct PhotoStudio: View {
             } label: {
                 Image(systemName: "ellipsis.circle").font(.title3).frame(width: 44, height: 44)
             }
-            .accessibilityLabel("仕上げの保存とリセット")
+            .accessibilityLabel("一括編集・仕上げコード・保存とリセット")
             .disabled(picking)
             Button(action: finish) {
                 Text("次へ").font(.subheadline.bold()).foregroundStyle(.white)

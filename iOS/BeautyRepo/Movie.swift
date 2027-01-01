@@ -171,9 +171,9 @@ private final class FilmEditor: ObservableObject {
             session.shouldOptimizeForNetworkUse = true
             exporter = session
             exporting = true
-            session.exportAsynchronously { [weak self, weak session] in
-                DispatchQueue.main.async {
-                    guard let self, let session, self.exporter === session else { return }
+            session.exportAsynchronously { [weak self] in
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, let session = self.exporter else { return }
                     self.exporting = false
                     self.exporter = nil
                     if session.status == .completed {

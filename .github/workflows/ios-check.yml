@@ -13,8 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-check-${{ github.ref }}
-  cancel-in-progress: true
+  group: ios-check-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   simulator:

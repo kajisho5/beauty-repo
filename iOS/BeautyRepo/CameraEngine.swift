@@ -386,12 +386,11 @@ final class LensController: ObservableObject {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: open(request)
         case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { [weak self] allowed in
-                DispatchQueue.main.async {
-                    guard let self, self.currentID == request, self.wantsCamera else { return }
-                    if allowed { self.open(request) }
-                    else { self.issue = .denied }
-                }
+            Task { [weak self] in
+                let allowed = await AVCaptureDevice.requestAccess(for: .video)
+                guard let self, self.currentID == request, self.wantsCamera else { return }
+                if allowed { self.open(request) }
+                else { self.issue = .denied }
             }
         default: issue = .denied
         }
