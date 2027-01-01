@@ -32,14 +32,14 @@ if tool == "xcodebuild":
         if fail == "archive":
             sys.exit(14)
         out = Path(args[args.index("-archivePath") + 1]) / "Products/Applications/BeautyRepo.app"
-        (out / "Web").mkdir(parents=True)
+        out.mkdir(parents=True)
         settings = dict(a.split("=", 1) for a in args if "=" in a)
         (out / "Info.plist").write_bytes(plistlib.dumps({
             "CFBundleIdentifier": "wrong" if fail == "bundle" else settings["PRODUCT_BUNDLE_IDENTIFIER"],
             "CFBundleShortVersionString": "1.0",
             "CFBundleVersion": settings.get("CURRENT_PROJECT_VERSION", "1"),
         }))
-        for item in ("Assets.car", "Web/index.html", "PrivacyInfo.xcprivacy"):
+        for item in ("Assets.car", "hero.webp", "PrivacyInfo.xcprivacy"):
             if item != fail:
                 (out / item).touch()
     elif "-exportArchive" in args and fail == "export":
@@ -122,7 +122,7 @@ class Delivery(unittest.TestCase):
     def test_fail_closed(self):
         for env in ({}, {**SIGNING, "BUILD_NUMBER":"bad"}, {**SIGNING,"ASC_KEY_ID":"partial"}):
             self.assertEqual(self.invoke("upload", succeeds=False, **env), [])
-        for step in ("preflight.py", "old", "xcrun", "archive", "codesign", "bundle", "Web/index.html"):
+        for step in ("preflight.py", "old", "xcrun", "archive", "codesign", "bundle", "hero.webp"):
             with self.subTest(step=step):
                 calls = self.invoke("upload", **SIGNING, FAIL=step, succeeds=False)
                 self.assertFalse(any("-exportArchive" in c for c in calls))

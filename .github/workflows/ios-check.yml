@@ -3,7 +3,7 @@ name: iOS check
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, native-rebuild]
     paths:
       - "iOS/**"
       - ".github/workflows/ios-check.yml"
@@ -35,3 +35,14 @@ jobs:
         env:
           RW_BUNDLE_ID: com.seventhwell.BeautyRepo
         run: bash iOS/scripts/testflight.sh
+
+      - name: iPhone の起動と記録・写真編集の検証
+        run: bash iOS/scripts/simulator.sh
+      - name: Simulator captures
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: native-screens
+          path: iOS/build/screens
+          if-no-files-found: ignore
+          retention-days: 7

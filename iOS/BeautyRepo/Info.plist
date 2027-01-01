@@ -45,8 +45,6 @@
     <string>選んだ写真や動画でメイクを試し、比較画像や美容レポを作るために使います。</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
     <string>保存を選んだときに、編集した写真やメイクの比較画像、動画を写真アプリに追加します。</string>
-    <key>NSMicrophoneUsageDescription</key>
-    <string>写真の選択画面で新しいビデオの撮影を選んだ場合に、システムのカメラが音声を収録します。メイク撮影では使いません。</string>
     <key>UTExportedTypeDeclarations</key>
     <array>
         <dict>

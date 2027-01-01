@@ -7,7 +7,7 @@
 		AE0000000000000000000064 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = BeautyRepo.swift;
+			path = Album.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000C8 = {
@@ -17,7 +17,7 @@
 		AE0000000000000000000065 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = JournalBrowser.swift;
+			path = BeautyRepo.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000C9 = {
@@ -27,7 +27,7 @@
 		AE0000000000000000000066 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = DeviceActions.swift;
+			path = CameraBarcode.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000CA = {
@@ -37,7 +37,7 @@
 		AE0000000000000000000067 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = PrivacySheet.swift;
+			path = CameraEngine.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000CB = {
@@ -47,7 +47,7 @@
 		AE0000000000000000000068 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = ReportAssistant.swift;
+			path = CameraScreen.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000CC = {
@@ -56,8 +56,8 @@
 		};
 		AE0000000000000000000069 = {
 			isa = PBXFileReference;
-			lastKnownFileType = folder.assetcatalog;
-			path = Assets.xcassets;
+			lastKnownFileType = sourcecode.swift;
+			path = Compare.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000CD = {
@@ -66,8 +66,8 @@
 		};
 		AE000000000000000000006A = {
 			isa = PBXFileReference;
-			lastKnownFileType = folder;
-			path = Web;
+			lastKnownFileType = sourcecode.swift;
+			path = JournalLegacy.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000CE = {
@@ -76,8 +76,8 @@
 		};
 		AE000000000000000000006B = {
 			isa = PBXFileReference;
-			lastKnownFileType = text.xml;
-			path = PrivacyInfo.xcprivacy;
+			lastKnownFileType = sourcecode.swift;
+			path = JournalLook.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000CF = {
@@ -86,8 +86,8 @@
 		};
 		AE000000000000000000006C = {
 			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.javascript;
-			path = DeviceBridge.js;
+			lastKnownFileType = sourcecode.swift;
+			path = JournalModels.swift;
 			sourceTree = "<group>";
 		};
 		AE00000000000000000000D0 = {
@@ -95,6 +95,186 @@
 			fileRef = AE000000000000000000006C;
 		};
 		AE000000000000000000006D = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = JournalReports.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D1 = {
+			isa = PBXBuildFile;
+			fileRef = AE000000000000000000006D;
+		};
+		AE000000000000000000006E = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = JournalShared.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D2 = {
+			isa = PBXBuildFile;
+			fileRef = AE000000000000000000006E;
+		};
+		AE000000000000000000006F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = JournalShelf.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D3 = {
+			isa = PBXBuildFile;
+			fileRef = AE000000000000000000006F;
+		};
+		AE0000000000000000000070 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Movie.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D4 = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000070;
+		};
+		AE0000000000000000000071 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Notebook.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D5 = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000071;
+		};
+		AE0000000000000000000072 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = ReportAssistant.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D6 = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000072;
+		};
+		AE0000000000000000000073 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SimulatorChecks.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D7 = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000073;
+		};
+		AE0000000000000000000074 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = StudioFace.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D8 = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000074;
+		};
+		AE0000000000000000000075 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = StudioPalette.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000D9 = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000075;
+		};
+		AE0000000000000000000076 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = StudioRender.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000DA = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000076;
+		};
+		AE0000000000000000000077 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = StudioSession.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000DB = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000077;
+		};
+		AE0000000000000000000078 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = StudioView.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000DC = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000078;
+		};
+		AE0000000000000000000079 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Today.swift;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000DD = {
+			isa = PBXBuildFile;
+			fileRef = AE0000000000000000000079;
+		};
+		AE000000000000000000007A = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000DE = {
+			isa = PBXBuildFile;
+			fileRef = AE000000000000000000007A;
+		};
+		AE000000000000000000007B = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = PrivacyInfo.xcprivacy;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000DF = {
+			isa = PBXBuildFile;
+			fileRef = AE000000000000000000007B;
+		};
+		AE000000000000000000007C = {
+			isa = PBXFileReference;
+			lastKnownFileType = image.webp;
+			path = hero.webp;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000E0 = {
+			isa = PBXBuildFile;
+			fileRef = AE000000000000000000007C;
+		};
+		AE000000000000000000007D = {
+			isa = PBXFileReference;
+			lastKnownFileType = image.webp;
+			path = photos.webp;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000E1 = {
+			isa = PBXBuildFile;
+			fileRef = AE000000000000000000007D;
+		};
+		AE000000000000000000007E = {
+			isa = PBXFileReference;
+			lastKnownFileType = image.webp;
+			path = products.webp;
+			sourceTree = "<group>";
+		};
+		AE00000000000000000000E2 = {
+			isa = PBXBuildFile;
+			fileRef = AE000000000000000000007E;
+		};
+		AE000000000000000000007F = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.xml;
 			path = Info.plist;
@@ -121,7 +301,7 @@
 		};
 		AE0000000000000000000003 = {
 			isa = PBXGroup;
-			children = (AE0000000000000000000064, AE0000000000000000000065, AE0000000000000000000066, AE0000000000000000000067, AE0000000000000000000068, AE0000000000000000000069, AE000000000000000000006A, AE000000000000000000006B, AE000000000000000000006C, AE000000000000000000006D, );
+			children = (AE0000000000000000000064, AE0000000000000000000065, AE0000000000000000000066, AE0000000000000000000067, AE0000000000000000000068, AE0000000000000000000069, AE000000000000000000006A, AE000000000000000000006B, AE000000000000000000006C, AE000000000000000000006D, AE000000000000000000006E, AE000000000000000000006F, AE0000000000000000000070, AE0000000000000000000071, AE0000000000000000000072, AE0000000000000000000073, AE0000000000000000000074, AE0000000000000000000075, AE0000000000000000000076, AE0000000000000000000077, AE0000000000000000000078, AE0000000000000000000079, AE000000000000000000007A, AE000000000000000000007B, AE000000000000000000007C, AE000000000000000000007D, AE000000000000000000007E, AE000000000000000000007F, );
 			path = BeautyRepo;
 			sourceTree = "<group>";
 		};
@@ -152,7 +332,7 @@
 		AE0000000000000000000007 = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (AE00000000000000000000C8, AE00000000000000000000C9, AE00000000000000000000CA, AE00000000000000000000CB, AE00000000000000000000CC, );
+			files = (AE00000000000000000000C8, AE00000000000000000000C9, AE00000000000000000000CA, AE00000000000000000000CB, AE00000000000000000000CC, AE00000000000000000000CD, AE00000000000000000000CE, AE00000000000000000000CF, AE00000000000000000000D0, AE00000000000000000000D1, AE00000000000000000000D2, AE00000000000000000000D3, AE00000000000000000000D4, AE00000000000000000000D5, AE00000000000000000000D6, AE00000000000000000000D7, AE00000000000000000000D8, AE00000000000000000000D9, AE00000000000000000000DA, AE00000000000000000000DB, AE00000000000000000000DC, AE00000000000000000000DD, );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AE000000000000000000000E = {
@@ -164,7 +344,7 @@
 		AE000000000000000000000F = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (AE00000000000000000000CD, AE00000000000000000000CE, AE00000000000000000000CF, AE00000000000000000000D0, );
+			files = (AE00000000000000000000DE, AE00000000000000000000DF, AE00000000000000000000E0, AE00000000000000000000E1, AE00000000000000000000E2, );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AE0000000000000000000008 = {
@@ -224,7 +404,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BeautyRepo/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -245,7 +425,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = BeautyRepo/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";

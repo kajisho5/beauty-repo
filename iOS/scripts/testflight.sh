@@ -64,7 +64,7 @@ sdk_version="$(xcrun --sdk "$sdk" --show-sdk-version)"
 project=(-project BeautyRepo.xcodeproj -scheme BeautyRepo)
 if [[ "$mode" == smoke ]]; then
   xcodebuild "${project[@]}" -configuration Debug -destination 'generic/platform=iOS Simulator' \
-    CODE_SIGNING_ALLOWED=NO build
+    -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO build
   printf '%s\n' 'シミュレータ向けビルドが完了しました。'
   exit 0
 fi
@@ -92,7 +92,7 @@ version = info.get("CFBundleShortVersionString")
 build = info.get("CFBundleVersion")
 if not (version and build) or (sys.argv[3] and build != sys.argv[3]):
     sys.exit("アーカイブのバージョンとビルド番号を確認してください。")
-for filename in ("Assets.car", "PrivacyInfo.xcprivacy", "Web/index.html"):
+for filename in ("Assets.car", "PrivacyInfo.xcprivacy", "hero.webp"):
     if not (app / filename).is_file():
         sys.exit("アーカイブに " + filename + " が含まれていません。")
 print(f"Beauty Repo {version}（ビルド {build}）の署名と同梱ファイルを確認しました。")

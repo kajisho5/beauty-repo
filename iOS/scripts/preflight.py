@@ -73,8 +73,8 @@ def run():
     source = list(APP.glob("*.swift"))
     check(len(source) >= 5 and sum("@main" in f.read_text(encoding="utf-8") for f in source) == 1,
           "Swift アプリの起動ファイルを確認してください。")
-    for resource in [*source, APP / "Assets.xcassets", APP / "DeviceBridge.js",
-                     APP / "PrivacyInfo.xcprivacy", APP / "Web"]:
+    for resource in [*source, APP / "Assets.xcassets", APP / "products.webp",
+                     APP / "PrivacyInfo.xcprivacy", APP / "photos.webp", APP / "hero.webp"]:
         check(resource.exists() and resource.name in project, "プロジェクトに見つかりません。 " + resource.name)
     info = plist(APP / "Info.plist")
     for key in ("NSCameraUsageDescription", "NSPhotoLibraryUsageDescription",
@@ -91,18 +91,17 @@ def run():
     check(options["method"] == "app-store-connect" and options["destination"] == "upload"
           and options["signingStyle"] == "automatic", "署名と送信先を確認してください。")
     check_icon()
-    html = (APP / "Web/index.html").read_text(encoding="utf-8")
-    check(all(key in html for key in ("<main>", "Content-Security-Policy", "__beautyFaceWorkerURL",
-                                      "data:image/webp;base64,", "messageHandlers", "worker-src blob:")),
-          "内蔵のアプリと顔検出モデルを確認してください。")
-    check(not re.search(r'<(?:script|link|img)\b[^>]*\s(?:src|href)=["\']https?://', html, re.I),
-          "外部の起動用ファイルが指定されています。")
-    for filename in ("NOTICE.txt", "LICENSE.txt"):
-        check((APP / "Web" / filename).stat().st_size > 500, "ライセンスがありません。 " + filename)
+    check("webkit" not in project.lower() and "JavaScriptCore" not in project, "不要なライブラリが含まれています。")
+    for path in source:
+        check(not re.search(r'\b(WebKit|WKWebView|JavaScriptCore|JSContext)\b', path.read_text()),
+              "アプリの画面は Swift で実装してください。 " + path.name)
+    for item in APP.rglob("*"):
+        check(item.suffix.lower() not in (".html", ".htm", ".js", ".jsx", ".wasm", ".css", ".tsx"),
+              "不要な Web ファイルがあります。 " + item.name)
     for item in APP.rglob("*"):
         check(item.suffix.lower() not in (".p8", ".p12", ".mobileprovision", ".pem", ".key"),
               "秘密鍵やプロファイルをアプリに同梱しないでください。")
-    print("事前検査 OK  •  Release スキーム、設定、権限、アイコン、内蔵アプリ、ライセンス")
+    print("事前検査 OK  •  Release スキーム、設定、権限、アイコン、Swift ソース、画像")
     print("署名、実機動作、App Store Connect の登録状況はこの検査に含まれません。")
 
 
