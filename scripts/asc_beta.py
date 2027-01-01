@@ -166,10 +166,44 @@ def report_link(group):
         print("Sealed invitation:", base64.b64encode(sealed).decode())
 
 
+def replace_external(path, version, number, new_id):
+    """Remove only the superseded external assignment. Never expire either build."""
+    old = env("PREVIOUS_BUILD")
+    if not re.fullmatch(r"[0-9]{1,12}", old) or not re.fullmatch(r"[0-9]{1,12}", number) or int(old) >= int(number):
+        die("Expected a lower previous build number")
+    prior = get("builds", **{"filter[app]": APP, "filter[version]": old,
+                             "filter[preReleaseVersion.version]": version,
+                             "filter[preReleaseVersion.platform]": "IOS"})
+    if len(prior) != 1 or prior[0]["id"] == new_id or prior[0]["attributes"]["version"] != old:
+        die("Expected exactly one distinct previous iOS build")
+    previous = prior[0]["id"]
+    beta = f"builds/{previous}/buildBetaDetail"
+    detail = get(beta)["attributes"]
+    print("Previous external state:", detail.get("externalBuildState"))
+    ids = {b["id"] for b in get(path + "/relationships/builds", limit=200)}
+    if new_id not in ids:
+        die("New build missing from the external group")
+    if previous in ids:
+        if detail.get("externalBuildState") != "WAITING_FOR_BETA_REVIEW":
+            die("Previous build is no longer waiting for beta review")
+        call("DELETE", path + "/relationships/builds", [{"type": "builds", "id": previous}])
+    ids = {b["id"] for b in get(path + "/relationships/builds", limit=200)}
+    if previous in ids or new_id not in ids:
+        die("External group change not confirmed")
+    print("Previous external assignment removed. New build assigned.")
+    for i in range(6):
+        detail = get(beta)["attributes"]
+        if detail.get("externalBuildState") not in ("WAITING_FOR_BETA_REVIEW", "IN_BETA_REVIEW"):
+            break
+        if i < 5:
+            time.sleep(3)
+    print("Previous states after reassignment:", detail.get("externalBuildState"), detail.get("internalBuildState"))
+
+
 def main():
     mode = env("MODE")
     version, number = env("VERSION"), env("BUILD")
-    if mode not in ("status", "prepare", "submit") or not re.fullmatch(r"[0-9.]{1,24}", version) or not number.isdigit():
+    if mode not in ("status", "prepare", "submit", "replace") or not re.fullmatch(r"[0-9.]{1,24}", version) or not number.isdigit():
         die("Check mode, version, and build")
     app = get(f"apps/{APP}")
     if app["attributes"]["bundleId"] != BUNDLE:
@@ -192,6 +226,17 @@ def main():
         return
     if state in ("BETA_REJECTED", "EXPIRED", "MISSING_EXPORT_COMPLIANCE", "NOT_APPLICABLE", "PROCESSING_EXCEPTION"):
         die("Check the external build state in App Store Connect")
+    if mode == "replace":
+        if not group or not internal or state != "READY_FOR_BETA_SUBMISSION":
+            die("Expected existing groups and a new build ready for beta review")
+        if not group["attributes"].get("publicLinkEnabled") or not prepare_info(bid):
+            die("Review settings incomplete")
+        replace_external("betaGroups/" + group["id"], version, number, bid)
+        print("New build submission requested")
+        submission = create("betaAppReviewSubmissions", "build", bid)
+        print("Beta review:", submission["attributes"]["betaReviewState"])
+        print("External state:", get(beta_path)["attributes"].get("externalBuildState"))
+        return
     if not internal:
         create("betaGroups", "app", APP, {"name": "Internal", "isInternalGroup": True, "hasAccessToAllBuilds": True})
         print("Created internal group without invitations")

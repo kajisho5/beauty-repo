@@ -133,6 +133,49 @@ class External(unittest.TestCase):
             self.detail["attributes"]["contactEmail"], "qa@example.invalid"
         )
 
+    def test_switch_external_only(self):
+        os.environ.update(MODE="replace", BUILD="2", PREVIOUS_BUILD="1", USE_CONTACT="true")
+        self.groups = [
+            {"id":"inside", "attributes":{"isInternalGroup":True}},
+            {"id":"outside", "attributes":{"name":app.GROUP, "isInternalGroup":False, "publicLinkEnabled":True}},
+        ]
+        self.members = [{"id":"buildid"}, {"id":"older"}]
+        original = self.fake
+        deletes = []
+        def custom(verb, path, payload=None, **kwargs):
+            if path == "builds" and kwargs.get("filter[version]") == "1":
+                self.assertEqual(kwargs["filter[app]"], app.APP)
+                self.assertEqual(kwargs["filter[preReleaseVersion.version]"], "1.0.0")
+                return [{"attributes":{"version":"1"}, "id":"older"}]
+            if path == "builds/older/buildBetaDetail":
+                state = "READY_FOR_BETA_SUBMISSION" if deletes else "WAITING_FOR_BETA_REVIEW"
+                return {"attributes":{"externalBuildState":state,"internalBuildState":"IN_BETA_TESTING"}}
+            if verb == "DELETE":
+                self.assertEqual(path, "betaGroups/outside/relationships/builds")
+                self.assertEqual(payload,[{"type":"builds","id":"older"}])
+                self.members = [{"id":"buildid"}]
+                deletes.append(path)
+                return
+            return original(verb, path, payload, **kwargs)
+        self.fake = custom
+        self.task()
+        self.assertEqual(len(deletes), 1)
+        self.assertEqual(self.reviews[0]["relationships"]["build"]["data"]["id"],"buildid")
+        self.assertFalse(any(x.startswith("builds/") for x in self.writes))
+
+    def test_no_remove_if_build_missing_or_same(self):
+        os.environ["PREVIOUS_BUILD"] = "2"
+        with patch.object(app, "call") as caller, self.assertRaises(SystemExit), redirect_stdout(io.StringIO()):
+            app.replace_external("betaGroups/outside", "1.0.0", "2", "new")
+        caller.assert_not_called()
+        os.environ["PREVIOUS_BUILD"] = "1"
+        with patch.object(app, "call", side_effect=[
+            [{"attributes":{"version":"1"}, "id":"old"}],
+            {"attributes":{"externalBuildState":"WAITING_FOR_BETA_REVIEW"}}, [{"id":"old"}]
+        ]) as caller, self.assertRaises(SystemExit), redirect_stdout(io.StringIO()):
+            app.replace_external("betaGroups/outside", "1.0.0", "2", "new")
+        self.assertTrue(all(c.args[0] == "GET" for c in caller.call_args_list))
+
     def test_link_sealed(self):
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import padding, rsa

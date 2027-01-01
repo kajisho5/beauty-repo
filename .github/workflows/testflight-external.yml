@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "status は確認のみ、prepare は設定、submit は外部 TestFlight のベータ審査に提出"
+        description: "status は確認のみ、prepare は設定、submit は外部審査に提出、replace は旧ビルドを外部グループから外して新ビルドを提出"
         type: choice
-        options: [status, prepare, submit]
+        options: [status, prepare, submit, replace]
         default: status
         required: true
       version:
@@ -16,8 +16,13 @@ on:
         type: string
       build:
         description: "ビルド番号"
-        default: "1"
+        default: "2"
         required: true
+        type: string
+      previous_build:
+        description: "replace の場合のみ、外部グループから外す同一バージョンの旧ビルド番号。内部テストは継続"
+        required: false
+        default: ""
         type: string
       use_contact_for_feedback:
         description: "他に指定がない場合、ベータ審査用メールをテスターにも表示する"
@@ -53,6 +58,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           VERSION: ${{ inputs.version }}
           BUILD: ${{ inputs.build }}
+          PREVIOUS_BUILD: ${{ inputs.previous_build }}
           USE_CONTACT: ${{ inputs.use_contact_for_feedback }}
           LINK_PUBLIC_KEY: ${{ inputs.link_public_key }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
