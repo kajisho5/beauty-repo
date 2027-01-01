@@ -57,7 +57,11 @@ def main():
     owner = match(members, email)
     print("Account holder verified. Internal member:", bool(owner))
     if not owner and os.getenv("INVITE") == "true":
-        results = asc.get("betaTesters", **{"filter[email]": email, "limit": 200})
+        # One Apple Account can have a separate beta tester ID for each app.
+        results = asc.get(
+            "betaTesters",
+            **{"filter[apps]": asc.APP, "filter[email]": email, "limit": 200},
+        )
         existing = match(results, email)
         if existing:
             asc.call(

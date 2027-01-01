@@ -44,6 +44,7 @@ class Owner(unittest.TestCase):
             return self.users
         if path == "betaTesters":
             self.assertEqual(query["filter[email]"], self.email)
+            self.assertEqual(query["filter[apps]"], owner.asc.APP)
             return self.existing
         if path == "betaGroups/internal/betaTesters":
             return self.members
