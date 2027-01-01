@@ -1,0 +1,66 @@
+name: testflight-external
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "status は確認のみ、prepare は設定、submit は外部 TestFlight のベータ審査に提出"
+        type: choice
+        options: [status, prepare, submit]
+        default: status
+        required: true
+      version:
+        description: "アプリのバージョン"
+        default: "1.0.0"
+        required: true
+        type: string
+      build:
+        description: "ビルド番号"
+        default: "1"
+        required: true
+        type: string
+      use_contact_for_feedback:
+        description: "他に指定がない場合、ベータ審査用メールをテスターにも表示する"
+        type: boolean
+        default: false
+      link_public_key:
+        description: "任意。参加リンクを受け取るための RSA 公開鍵（DER、Base64）。秘密鍵は入力しないでください"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight-external
+  cancel-in-progress: false
+
+jobs:
+  external:
+    if: github.repository == 'kajisho5/beauty-repo' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up App Store Connect client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/asc"
+          "$RUNNER_TEMP/asc/bin/pip" install --quiet --only-binary=:all: "PyJWT==2.15.1" "cryptography==50.0.2"
+      - name: Beauty Repo external TestFlight
+        env:
+          MODE: ${{ inputs.mode }}
+          VERSION: ${{ inputs.version }}
+          BUILD: ${{ inputs.build }}
+          USE_CONTACT: ${{ inputs.use_contact_for_feedback }}
+          LINK_PUBLIC_KEY: ${{ inputs.link_public_key }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          BETA_CONTACT_FIRST: ${{ secrets.BETA_CONTACT_FIRST }}
+          BETA_CONTACT_LAST: ${{ secrets.BETA_CONTACT_LAST }}
+          BETA_CONTACT_EMAIL: ${{ secrets.BETA_CONTACT_EMAIL }}
+          BETA_CONTACT_PHONE: ${{ secrets.BETA_CONTACT_PHONE }}
+          BETA_FEEDBACK_EMAIL: ${{ secrets.BETA_FEEDBACK_EMAIL }}
+        run: '"$RUNNER_TEMP/asc/bin/python" -I scripts/asc_beta.py'
