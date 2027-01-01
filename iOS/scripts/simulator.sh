@@ -46,9 +46,12 @@ if [[ $phase == check || $phase == all ]]; then
 fi
 
 if [[ $phase == screens || $phase == all ]]; then
-  for view in home shelf report album swatch studio; do
+  xcrun simctl status_bar "$phone" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+  for view in start home shelf report album swatch studio; do
+    demo=YES
+    if [[ "$view" == start ]]; then demo=NO; fi
     echo "Rendering $view"
-    xcrun simctl launch --terminate-running-process "$phone" "$id" -NativeTest "$view" -beauty.demo YES -AppleLanguages '(ja)' -AppleLocale ja_JP
+    xcrun simctl launch --terminate-running-process "$phone" "$id" -NativeTest "$view" -beauty.demo "$demo" -AppleLanguages '(ja)' -AppleLocale ja_JP
     sleep 5
     xcrun simctl io "$phone" screenshot "build/screens/$view.png"
   done

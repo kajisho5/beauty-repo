@@ -93,15 +93,20 @@ struct ShellView: View {
                 case .reports: ReportsScreen()
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { navigation }
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if demo {
-                    Button("サンプル表示中　•　マイノートに戻る") {
-                        flow.page = .today
-                        demo = false
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    if demo {
+                        Button {
+                            flow.page = .today
+                            demo = false
+                        } label: {
+                            Text("サンプル表示中　•　マイノートに戻る")
+                                .font(.caption.bold()).frame(maxWidth: .infinity, minHeight: 39)
+                                .contentShape(Rectangle())
+                        }
+                        .background(Ink.powder)
                     }
-                    .font(.caption.bold()).frame(maxWidth: .infinity, minHeight: 35)
-                    .background(Ink.powder)
+                    navigation
                 }
             }
         }

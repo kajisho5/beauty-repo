@@ -165,7 +165,7 @@ struct TodayView: View {
             VStack(alignment: .leading,spacing: 10) {
                 Text(report?.deadline.map { BRDate.deadline($0) } ?? "BEAUTY JOURNAL")
                     .font(.caption.bold()).tracking(report == nil ? 1.5 : 0.2).foregroundStyle(Ink.rose)
-                Text(report.map { $0.title + "\nのレポ" } ?? "今日のメイクを\n私のノートに。")
+                Text(report.map { $0.title.isEmpty ? "レポの下書き" : $0.title } ?? "今日のメイクを\n私のノートに。")
                     .font(Ink.heading(24)).lineLimit(2).minimumScaleFactor(0.68)
                     .multilineTextAlignment(.leading).lineSpacing(1).foregroundStyle(Ink.primary)
                 HStack(spacing: 8) {
