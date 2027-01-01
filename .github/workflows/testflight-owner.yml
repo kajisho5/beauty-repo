@@ -1,0 +1,35 @@
+name: testflight-owner
+on:
+  workflow_dispatch:
+    inputs:
+      invite:
+        description: "Apple Developer のアカウント所有者 1 名を内部テストに追加する"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: testflight-owner
+  cancel-in-progress: false
+jobs:
+  owner:
+    if: >-
+      github.repository == 'kajisho5/beauty-repo' && github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up App Store Connect client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/asc"
+          "$RUNNER_TEMP/asc/bin/pip" install --quiet --only-binary=:all: "PyJWT==2.15.1" "cryptography==50.0.2"
+      - name: Verify or add the single Apple account holder
+        env:
+          INVITE: ${{ inputs.invite }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: '"$RUNNER_TEMP/asc/bin/python" -I scripts/asc_owner.py'
