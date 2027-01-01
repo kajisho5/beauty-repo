@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>$(DEVELOPMENT_LANGUAGE)</string>
+    <key>CFBundleDisplayName</key>
+    <string>Beauty Repo</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>$(PRODUCT_NAME)</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.lifestyle</string>
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <false/>
+    </dict>
+    <key>UILaunchScreen</key>
+    <dict/>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+    <key>UIUserInterfaceStyle</key>
+    <string>Light</string>
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+    <key>NSCameraUsageDescription</key>
+    <string>メイクの仕上がりや腕の色見本を撮影したり、コスメのバーコードを読み取ったりするためにカメラを使います。</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>選んだ写真や動画でメイクを試し、比較画像や美容レポを作るために使います。</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>保存を選んだときに、編集した写真やメイクの比較画像、動画を写真アプリに追加します。</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>写真の選択画面で新しいビデオの撮影を選んだ場合に、システムのカメラが音声を収録します。メイク撮影では使いません。</string>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>$(PRODUCT_BUNDLE_IDENTIFIER).backup</string>
+            <key>UTTypeDescription</key>
+            <string>Beauty Repo バックアップ</string>
+            <key>UTTypeConformsTo</key>
+            <array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array><string>beautyrepo</string></array>
+                <key>public.mime-type</key>
+                <string>application/x-beautyrepo</string>
+            </dict>
+        </dict>
+    </array>
+</dict>
+</plist>

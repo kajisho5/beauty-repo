@@ -1,0 +1,11 @@
+node_modules/
+public/
+BeautyRepo.html
+BeautyRepo-Phone.html
+iOS/build/
+iOS/DerivedData/
+**/xcuserdata/
+*.xcuserstate
+*.p8
+*.p12
+*.mobileprovision

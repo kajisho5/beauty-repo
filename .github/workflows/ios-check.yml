@@ -1,0 +1,37 @@
+name: iOS check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "iOS/**"
+      - ".github/workflows/ios-check.yml"
+      - ".github/workflows/testflight.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Xcode 26 を選択
+        shell: bash
+        run: |
+          set -euo pipefail
+          path=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' ! -iname '*beta*' | sort -V | tail -n 1)
+          [[ -d "$path/Contents/Developer" ]] || { echo "::error::Xcode 26 がありません"; exit 1; }
+          echo "DEVELOPER_DIR=$path/Contents/Developer" >> "$GITHUB_ENV"
+      - name: 署名なしで iPhone シミュレータ用にビルド
+        env:
+          RW_BUNDLE_ID: com.seventhwell.BeautyRepo
+        run: bash iOS/scripts/testflight.sh

@@ -1,0 +1,37 @@
+name: testflight
+
+on:
+  workflow_dispatch:
+  # iPhone からの依頼用。通常の更新やタグでは送信しない。
+  push:
+    branches: [main]
+    paths: [testflight-request.txt]
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    if: github.repository == 'kajisho5/beauty-repo' && github.ref == 'refs/heads/main'
+    # Runway の署名・送信処理は確認済みのリビジョンに固定。
+    uses: kajisho5/runway/.github/workflows/apple-testflight.yml@4cebb4ad92ad1952b4c1fbb8ee55a20745613ec2
+    with:
+      bundle_id: com.seventhwell.BeautyRepo
+      project: iOS/BeautyRepo.xcodeproj
+      scheme: BeautyRepo
+      platform: ios
+      configuration: Release
+      xcode: "26"
+      runner: macos-26
+      pre_build: python3 iOS/scripts/preflight.py
+      testers: false
+      whats_new: |
+        「今日」から「メイクを試す」を開き、目元・頬・リップの色や薄づきの仕上がりをお試しください。
+        カメラとバーコード検索、使ったコスメの記録、レポの下書き、写真の保存・共有もご確認ください。
+        不具合の報告には機種・iOS のバージョンと直前の操作をお書きください。顔写真の添付は不要です。
+    secrets:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      MATCH_GIT_TOKEN: ${{ secrets.MATCH_GIT_TOKEN }}
