@@ -37,36 +37,47 @@ enum NotebookArchive {
     }
     static func encode(_ data: JournalData,folder: URL) async throws -> Data {
         let names = data.referencedPhotos.sorted()
-        var images: [Data] = []
+        var sizes: [Int] = []
         var total = 0
         for name in names {
             guard valid(name) else { throw CocoaError(.fileReadCorruptFile) }
-            let file = try Data(contentsOf:folder.appendingPathComponent(name),options:.mappedIfSafe)
-            total += file.count
-            guard total < 490 * 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
-            images.append(file)
+            let file = folder.appendingPathComponent(name)
+            guard let size = try file.resourceValues(forKeys: [.fileSizeKey]).fileSize,
+                  size > 0, size < 490 * 1024 * 1024 - total else { throw CocoaError(.fileReadTooLarge) }
+            total += size
+            sizes.append(size)
         }
-        let info = try JSONEncoder().encode(Info(content:data,photos:names,sizes:images.map(\.count)))
+        let info = try JSONEncoder().encode(Info(content:data,photos:names,sizes:sizes))
         guard info.count < 22 * 1024 * 1024 else { throw CocoaError(.fileReadTooLarge) }
         var result = magic
+        result.reserveCapacity(8 + info.count + total)
         withUnsafeBytes(of:UInt32(info.count).bigEndian) { result.append(contentsOf:$0) }
         result.append(info)
-        for image in images { result.append(image) }
+        for (name, size) in zip(names,sizes) {
+            try Task.checkCancellation()
+            let image = try Data(contentsOf:folder.appendingPathComponent(name),options:.mappedIfSafe)
+            guard image.count == size else { throw CocoaError(.fileReadCorruptFile) }
+            result.append(image)
+        }
         return result
     }
-    @MainActor static func unpack(_ bytes: Data, store: BeautyStore) throws -> JournalData {
-        let bad = CocoaError(.fileReadCorruptFile)
-        guard bytes.count > 8 else { throw bad }
+    @MainActor static func unpack(_ bytes: Data, store: BeautyStore) async throws -> JournalData {
         if bytes.starts(with:Data("BRJ1".utf8)) { return try LegacyBackup.decode(bytes,store:store) }
-        guard bytes.starts(with:magic) else { throw bad }
+        return try await unpackNative(bytes, folder:store.folder)
+    }
+    private static func unpackNative(_ bytes: Data, folder: URL) async throws -> JournalData {
+        let bad = CocoaError(.fileReadCorruptFile)
+        guard bytes.count > 8, bytes.starts(with:magic) else { throw bad }
         let size = bytes[4..<8].reduce(0) { $0 * 256 + Int($1) }
         var offset = 8 + size
         guard size <= 24 * 1024 * 1024, offset <= bytes.count else { throw bad }
         let info = try JSONDecoder().decode(Info.self,from:bytes.subdata(in:8..<offset))
         var data = info.content
-        guard info.photos.count == info.sizes.count, info.photos.count == data.referencedPhotos.count,
+        let ids = Set(data.products.map(\.id))
+        guard data.reports.allSatisfy({ $0.productIDs.allSatisfy(ids.contains) }),
+              data.looks.allSatisfy({ $0.productIDs.allSatisfy(ids.contains) }), info.photos.count == info.sizes.count, info.photos.count == data.referencedPhotos.count,
               Set(info.photos) == data.referencedPhotos, info.photos.allSatisfy(valid),
-              Set(data.products.map(\.id)).count == data.products.count,
+              ids.count == data.products.count,
               Set(data.reports.map(\.id)).count == data.reports.count,
               Set(data.looks.map(\.id)).count == data.looks.count,
               data.products.allSatisfy({ (0...1200).contains($0.months) && (0...1000000000).contains($0.price) }) else { throw bad }
@@ -77,7 +88,7 @@ enum NotebookArchive {
                 let chunk = bytes.subdata(in:offset..<(offset+length))
                 guard chunk.starts(with:[0xff,0xd8,0xff]), MediaTools.decode(chunk, maximum:24) != nil else { throw bad }
                 let newName = UUID().uuidString+".jpg"
-                try chunk.write(to:store.folder.appendingPathComponent(newName),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+                try chunk.write(to:folder.appendingPathComponent(newName),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
                 renamed[id] = newName
                 offset += length
             }
@@ -87,7 +98,7 @@ enum NotebookArchive {
             for i in data.looks.indices { if let old = data.looks[i].photo { data.looks[i].photo = renamed[old] } }
             return data
         } catch {
-            for key in renamed.values { store.removePhoto(named:key) }
+            for key in renamed.values { try? FileManager.default.removeItem(at: folder.appendingPathComponent(key)) }
             throw error
         }
     }
@@ -102,6 +113,7 @@ struct ProfileView: View {
     @State private var showExport = false
     @State private var document: NotebookFile?
     @State private var candidate: Data?
+    @State private var filename = ""
     @State private var confirm = false
     @State private var busy = false
     @State private var result = ""
@@ -143,7 +155,11 @@ struct ProfileView: View {
                 }
                 Section {
                     Button { backup() } label: { Label("ファイルに保存",systemImage:"square.and.arrow.up") }
-                    Button { showImport = true } label: { Label("バックアップを読み込む",systemImage:"arrow.down.doc") }
+                    if !demo {
+                        Button { showImport = true } label: { Label("バックアップを読み込む",systemImage:"arrow.down.doc") }
+                    } else {
+                        Text("読み込むには、マイノートに戻ってください。").font(.footnote)
+                    }
                     if busy { ProgressView() }
                 } header: { Text("バックアップ") }
                 footer: {
@@ -159,7 +175,8 @@ struct ProfileView: View {
             .toolbar { ToolbarItem(placement:.cancellationAction) { CloseFlow().disabled(busy) } }
         }
         .fileImporter(isPresented:$showImport,allowedContentTypes:[archiveType,.data]) { choice in
-            guard case let .success(url) = choice else { return }
+            guard !demo, case let .success(url) = choice else { return }
+            filename = url.lastPathComponent
             busy = true
             Task {
                 defer { busy = false }
@@ -171,11 +188,15 @@ struct ProfileView: View {
             document = nil
             switch answer { case .success: notify("バックアップを保存しました。"); case .failure: notify("保存できませんでした。") }
         }
-        .confirmationDialog("記録の読み込み",isPresented:$confirm,titleVisibility:.visible) {
+        .confirmationDialog("マイノートに読み込み",isPresented:$confirm,titleVisibility:.visible) {
             Button("現在のノートに追加") { restore(replace:false) }
-            Button("現在のノートを置き換える",role:.destructive) { restore(replace:true) }
+            if store.data != JournalData() {
+                Button("マイノートを置き換える",role:.destructive) { restore(replace:true) }
+            }
             Button("キャンセル",role:.cancel) { candidate = nil }
-        } message: { Text("追加した場合、同じIDの記録は現在の内容を残します。旧版のファイルは読み込むたびに新しい記録として追加されます。") }
+        } message: {
+            Text("ファイル「\(filename)」\n追加では同じIDのデータを残します。旧版のファイルは毎回追加されます。\n置き換えると今のコスメ\(store.data.products.count)点・記録\(store.data.looks.count)件・レポ\(store.data.reports.count)件と写真が削除されます。")
+        }
         .alert("バックアップ",isPresented:$showResult) { Button("閉じる") {} } message: { Text(result) }
     }
     private var version: String {
@@ -199,7 +220,11 @@ struct ProfileView: View {
         Task { @MainActor in
             defer { busy = false }
             do {
-                let input = try NotebookArchive.unpack(bytes,store:store)
+                let input = try await NotebookArchive.unpack(bytes,store:store)
+                guard input != JournalData() else {
+                    notify("空のバックアップです。元の記録は変更していません。")
+                    return
+                }
                 var next = store.data
                 if replace { next = input }
                 else {

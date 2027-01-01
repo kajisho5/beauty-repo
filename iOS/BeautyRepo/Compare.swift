@@ -43,7 +43,9 @@ struct CollageView: View {
                     ScrollView(.horizontal,showsIndicators:false) {
                         HStack {
                             ForEach(store.data.looks.prefix(12)) { look in
-                                if let image = store.photo(look.photo) { option(image,label:look.title) }
+                                if let image = store.thumbnail(look.photo, maximum: 224) {
+                                    option(image, label: look.title, source: look.photo)
+                                }
                             }
                             ForEach(0..<13,id:\.self) { i in
                                 option(i < 4 ? DemoArt.photos[i] : DemoArt.products[i-4],label:"サンプル \(i+1)")
@@ -83,8 +85,15 @@ struct CollageView: View {
         cells[index] = image; zoom[index] = 1; offsets[index] = .zero
         selected = cells.prefix(count).firstIndex(where:{ $0 == nil }) ?? ((index+1)%count)
     }
-    private func option(_ image: UIImage,label: String) -> some View {
-        Button { put(image,at:selected) } label: {
+    private func option(_ image: UIImage, label: String, source: String? = nil) -> some View {
+        Button {
+            if let source {
+                guard let cell = store.thumbnail(source, maximum: 1600) else {
+                    message = "写真を開けませんでした。"; return
+                }
+                put(cell, at: selected)
+            } else { put(image, at: selected) }
+        } label: {
             PhotoTile(image:image,radius:9).frame(width:65,height:65)
         }.accessibilityLabel(label)
     }

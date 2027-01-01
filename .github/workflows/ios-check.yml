@@ -31,13 +31,25 @@ jobs:
           path=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' ! -iname '*beta*' | sort -V | tail -n 1)
           [[ -d "$path/Contents/Developer" ]] || { echo "::error::Xcode 26 がありません"; exit 1; }
           echo "DEVELOPER_DIR=$path/Contents/Developer" >> "$GITHUB_ENV"
+      - name: iOS 26 シミュレータを起動
+        timeout-minutes: 3
+        run: bash iOS/scripts/simulator.sh boot
       - name: 署名なしで iPhone シミュレータ用にビルド
         env:
           RW_BUNDLE_ID: com.seventhwell.BeautyRepo
         run: bash iOS/scripts/testflight.sh
 
-      - name: iPhone の起動と記録・写真編集の検証
-        run: bash iOS/scripts/simulator.sh
+      - name: WebKit 検査とインストール
+        id: install
+        timeout-minutes: 6
+        run: bash iOS/scripts/simulator.sh install
+      - name: 保存・移行、JAN、フィルター、メイクの動作検証
+        timeout-minutes: 5
+        run: bash iOS/scripts/simulator.sh check
+      - name: iPhone の画面確認
+        if: always() && steps.install.outcome == 'success'
+        timeout-minutes: 5
+        run: bash iOS/scripts/simulator.sh screens
       - name: Simulator captures
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

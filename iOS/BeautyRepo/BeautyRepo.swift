@@ -22,7 +22,7 @@ enum Page: Int, CaseIterable {
 
 enum Destination {
     case add, camera, scan, settings, choose, collage, swatch, movie, due
-    case studio(UIImage), finish(UIImage), look(BeautyLook, UIImage?), product(BeautyProduct)
+    case studio(UIImage, unsaved: Bool = false), finish(UIImage), look(BeautyLook, UIImage?), product(BeautyProduct)
     case report(BeautyReport), wish
 }
 
@@ -166,12 +166,12 @@ struct Router: View {
         case .add: AddView()
         case .due: DeadlinesView()
         case .choose: PhotoSource()
-        case .camera: CameraScreen { flow.route = .studio($0) }
+        case .camera: CameraScreen { flow.route = .studio($0, unsaved: true) }
         case .scan: BarcodeScreen { code in
             let item = store.data.products.first(where: { ProductJAN.key($0.barcode) == ProductJAN.key(code) }) ?? BeautyProduct(barcode: code)
             flow.route = .product(item)
         }
-        case .studio(let image): PhotoStudio(image: image) { flow.route = .finish($0) }
+        case .studio(let image, let unsaved): PhotoStudio(image: image, unsaved: unsaved) { flow.route = .finish($0) }
         case .finish(let image): OutputView(image: image)
         case .look(let item, let image): LookEditor(look: item, image: image)
         case .product(let item): ProductEditor(product: item)

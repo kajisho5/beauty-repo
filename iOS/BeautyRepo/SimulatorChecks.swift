@@ -57,7 +57,7 @@ enum SimulatorChecks {
             log("Legacy import and failed restore rollback passed")
             let archive = try await NotebookArchive.encode(store.data, folder: store.folder)
             let copy = BeautyStore(folder:dir.appendingPathComponent("restore"))
-            let restored = try NotebookArchive.unpack(archive,store:copy)
+            let restored = try await NotebookArchive.unpack(archive,store:copy)
             guard copy.commit(restored), restored.looks.map(\.id) == persisted.data.looks.map(\.id),
                   restored.referencedPhotos.count == persisted.data.referencedPhotos.count,
                   copy.photo(restored.looks.first?.photo) != nil else {

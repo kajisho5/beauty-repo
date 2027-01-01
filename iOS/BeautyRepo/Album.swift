@@ -125,8 +125,11 @@ struct AlbumView: View {
                                     HStack {
                                         Text(look.kind).foregroundStyle(.secondary).font(.caption)
                                         Spacer()
-                                        if let image = store.photo(look.photo) {
-                                            Button { flow.route = .studio(image) } label: { Label("編集",systemImage:"slider.horizontal.3") }.font(.caption)
+                                        if let name = look.photo {
+                                            Button {
+                                                if let original = store.photo(name) { flow.route = .studio(original) }
+                                                else { store.error = "元の写真を開けませんでした。" }
+                                            } label: { Label("編集",systemImage:"slider.horizontal.3") }.font(.caption)
                                         }
                                     }.padding(.horizontal, 4)
                                 }
@@ -184,14 +187,17 @@ struct PhotoSource: View {
                     if !entries.isEmpty {
                         Text("アルバム").font(Ink.heading(20))
                         ScrollView(.horizontal,showsIndicators: false) {
-                            HStack {
+                            LazyHStack {
                                 ForEach(entries.prefix(20)) { entry in
-                                    if let image = store.photo(entry.photo) {
-                                        Button { flow.route = .studio(image) } label: { PhotoTile(image: image).frame(width:100,height:100) }
+                                    if let image = store.thumbnail(entry.photo, maximum: 320) {
+                                        Button {
+                                            if let original = store.photo(entry.photo) { flow.route = .studio(original) }
+                                            else { failed = true }
+                                        } label: { PhotoTile(image: image).frame(width:100,height:100) }
                                             .accessibilityLabel(entry.title)
                                     }
                                 }
-                            }
+                            }.frame(height: 100)
                         }
                     }
                     Text("サンプルで試す").font(Ink.heading(20))
@@ -220,6 +226,8 @@ struct OutputView: View {
     @State private var busy = false
     @State private var message = ""
     @State private var sharing = false
+    @State private var saved = false
+    @State private var confirmClose = false
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -233,12 +241,25 @@ struct OutputView: View {
                         Button { save() } label: { Label("写真に保存",systemImage:"square.and.arrow.down").frame(maxWidth:.infinity,minHeight:36) }.disabled(busy)
                         Button { sharing = true } label: { Label("共有",systemImage:"square.and.arrow.up").frame(maxWidth:.infinity,minHeight:36) }
                     }.font(.subheadline.weight(.medium)).buttonStyle(.bordered)
-                    Button("この写真をさらに編集") { flow.route = .studio(image) }.padding(.vertical,6)
+                    Button("この写真をさらに編集") { flow.route = .studio(image, unsaved: !saved) }.padding(.vertical,6)
                     if !message.isEmpty { Text(message).font(.subheadline).foregroundStyle(.secondary) }
                 }.padding()
             }
+            .disabled(busy)
             .navigationTitle("仕上がり").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement:.cancellationAction) { CloseFlow() } }
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) {
+                    Button {
+                        if saved { flow.route = nil } else { confirmClose = true }
+                    } label: { Image(systemName:"xmark") }
+                    .accessibilityLabel("仕上がりを閉じる").disabled(busy)
+                }
+            }
+            .confirmationDialog("仕上がりを保存しますか？", isPresented:$confirmClose, titleVisibility:.visible) {
+                Button("写真に保存") { save() }
+                Button("保存せずに閉じる",role:.destructive) { flow.route = nil }
+                Button("戻る",role:.cancel) {}
+            }
         }.sheet(isPresented:$sharing) { NativeShare(items:[image]) }
     }
     private func save() {
@@ -252,6 +273,7 @@ struct OutputView: View {
                 try await PHPhotoLibrary.shared().performChanges {
                     PHAssetChangeRequest.creationRequestForAsset(from: image)
                 }
+                saved = true
                 message = "写真に保存しました"
             } catch { message = "保存できませんでした。共有からも書き出せます。" }
         }

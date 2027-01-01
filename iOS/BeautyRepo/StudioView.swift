@@ -22,6 +22,7 @@ private struct StudioChanges: Equatable {
 }
 
 struct PhotoStudio: View {
+    let unsaved: Bool
     let image: UIImage
     let onSave: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -57,8 +58,9 @@ struct PhotoStudio: View {
     @AppStorage("beauty.studio.finish.v1") private var lastFinish = Data()
     @AppStorage("beauty.studio.favorites.v1") private var favoriteData = Data()
 
-    init(image: UIImage, onSave: @escaping (UIImage) -> Void) {
+    init(image: UIImage, unsaved: Bool = false, onSave: @escaping (UIImage) -> Void) {
         self.image = image
+        self.unsaved = unsaved
         self.onSave = onSave
         _session = State(initialValue: StudioSession(image: image))
     }
@@ -103,8 +105,8 @@ struct PhotoStudio: View {
         }
         .task(id: tick) { await refresh() }
         .onChange(of: settings) { old, _ in remember(old) }
-        .confirmationDialog("編集した内容を破棄しますか？", isPresented: $confirmExit, titleVisibility: .visible) {
-            Button("編集を破棄", role: .destructive) { dismiss() }
+        .confirmationDialog(unsaved ? "この写真は未保存です。破棄しますか？" : "編集した内容を破棄しますか？", isPresented: $confirmExit, titleVisibility: .visible) {
+            Button(unsaved ? "写真を破棄" : "編集を破棄", role: .destructive) { dismiss() }
             Button("編集に戻る", role: .cancel) {}
         }
         .alert("写真の編集", isPresented: Binding(get: { !alertText.isEmpty }, set: { if !$0 { alertText = "" } })) {
@@ -207,7 +209,7 @@ struct PhotoStudio: View {
     private var header: some View {
         HStack(spacing: 2) {
             icon("xmark", "編集を閉じる") {
-                if settings == StudioSettings() { dismiss() } else { confirmExit = true }
+                if !unsaved && settings == StudioSettings() { dismiss() } else { confirmExit = true }
             }
             Text("写真を編集").font(Ink.heading(18))
             Spacer()
